@@ -3,7 +3,8 @@ import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 
-import { money, type Summary } from "../gifts";
+import { SantaBadge } from "./SantaBadge";
+import { money, type Stage, type Summary } from "../gifts";
 
 interface Recipient extends Summary {
   _id: Id<"recipients">;
@@ -11,6 +12,7 @@ interface Recipient extends Summary {
   budget: number;
   gifts: Summary;
   stocking: Summary;
+  santa?: Stage;
 }
 
 interface RecipientListProps {
@@ -100,7 +102,10 @@ export function RecipientList({ recipients, selectedId, onSelect }: RecipientLis
               }`}
             >
               <span className="min-w-0">
-                <span className="block font-semibold text-[15px] leading-5 break-words">{recipient.name}</span>
+                <span className="flex items-center gap-x-1.5 flex-wrap">
+                  <span className="font-semibold text-[15px] leading-5 break-words">{recipient.name}</span>
+                  <SantaBadge stage={recipient.santa} />
+                </span>
                 <span className={`block text-xs tabular-nums ${allocated > recipient.budget ? "text-cranberry font-semibold" : "text-silver"} ${selected ? "lg:text-white/90" : ""}`}>
                   {money(allocated)} / {money(recipient.budget)}
                 </span>

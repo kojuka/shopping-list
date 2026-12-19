@@ -31,7 +31,7 @@ A collaborative gift shopping list app for tracking holiday purchases, budgets, 
 
 Progress counts show purchases out of all planned and purchased gifts. The recipient list separates regular gifts from stocking stuffers. Ideas are counted separately. Zero is the default for an unknown price and is flagged for review.
 
-The Stocking checkbox reads and writes the `[Stocking] ` name prefix. Ordered purchases use the first line `[Ordered]` in notes. The other delivery and wrapping states use existing status values. The dashboard derives all budget and count displays from live gift records, including delayed purchases.
+The Stocking and Santa checkboxes use independent `[Stocking]` and `[Santa]` name prefixes. Recipient badges distinguish Santa ideas, plans, and purchases. Ordered purchases use the first line `[Ordered]` in notes. The other delivery and wrapping states use existing status values. The dashboard derives all budget and count displays from live gift records, including delayed purchases.
 
 ## Development
 

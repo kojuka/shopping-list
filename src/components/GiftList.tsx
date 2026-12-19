@@ -3,15 +3,17 @@ import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import {
-  changeTracking, displayName, giftCount, isStocking, money, taggedName, tracking,
-  type Gift, type Summary,
+  changeTracking, displayName, giftCount, isSanta, isStocking, money, taggedName, tracking,
+  type Gift, type Stage, type Summary,
 } from "../gifts";
-import { GiftStatus } from "./GiftStatus";
+import { SantaBadge } from "./SantaBadge";
+import { DeliveryControls, GiftStatus } from "./GiftStatus";
 
 interface Recipient extends Summary {
   _id: Id<"recipients">;
   name: string;
   budget: number;
+  santa?: Stage;
   gifts: Summary & { items: Gift[] };
   stocking: Summary & { items: Gift[] };
 }
@@ -43,7 +45,7 @@ export function GiftList({ recipient, onBack }: { recipient: Recipient; onBack: 
   async function addGift(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    const name = taggedName(String(form.get("gift")), form.has("stocking"));
+    const name = taggedName(String(form.get("gift")), form.has("stocking"), form.has("santa"));
     if (saving || !displayName(name)) return;
     setSaving(true);
     const saved = await save(createItem({
@@ -65,6 +67,7 @@ export function GiftList({ recipient, onBack }: { recipient: Recipient; onBack: 
               </svg>
             </button>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-holly break-words">{recipient.name}</h2>
+            <SantaBadge stage={recipient.santa} />
           </div>
           <button className="bg-cranberry text-white rounded-xl px-3 min-h-11 text-sm font-semibold shrink-0 hover:bg-cranberry-dark"
             aria-expanded={adding} onClick={() => setAdding(!adding)}>
@@ -96,7 +99,10 @@ export function GiftList({ recipient, onBack }: { recipient: Recipient; onBack: 
           <form className="grid grid-cols-[minmax(0,1fr)_90px] gap-2 mt-3" onSubmit={addGift}>
             <input required name="gift" autoFocus placeholder="Gift name" aria-label="Gift name" className="min-w-0 border border-frost rounded-lg px-2 py-2" />
             <input type="number" min="0" step="0.01" inputMode="decimal" name="price" placeholder="Price" aria-label="Price" className="min-w-0 border border-frost rounded-lg px-2 py-2" />
-            <label className="flex items-center gap-2 text-sm"><input name="stocking" type="checkbox" className="size-4 accent-holly" />Stocking</label>
+            <div className="flex gap-x-3 flex-wrap">
+              <label className="flex items-center gap-1.5 text-sm"><input name="stocking" type="checkbox" className="size-4 accent-holly" />Stocking</label>
+              <label className="flex items-center gap-1.5 text-sm"><input name="santa" type="checkbox" className="size-4 accent-cranberry" />Santa</label>
+            </div>
             <button type="submit" disabled={saving} className="rounded-lg bg-holly text-white text-sm min-h-11">Save idea</button>
           </form>
         )}
@@ -141,42 +147,63 @@ function GiftCard({item, update, remove}: {
 }) {
   const name = displayName(item.name);
   const stocking = isStocking(item.name);
-  const {stage, notes} = tracking(item);
+  const santa = isSanta(item.name);
+  const {stage, notes, delivery, wrapped} = tracking(item);
+  const [expanded, setExpanded] = useState(false);
+  const shipping = wrapped ? "Wrapped" : delivery === "inHand" ? "" : delivery;
   return (
-    <article className="px-4 py-2.5 sm:px-6">
-      <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
-        <div className="flex flex-wrap sm:flex-col sm:items-start justify-between items-baseline gap-x-2">
+    <article className="gift-row px-3 sm:px-4 py-1">
+      <div className="gift-line">
+        <div className="gift-name min-w-0">
           <InlineEdit label="Gift name" value={name} required
-            save={value => update({name: taggedName(value, stocking)})}>
+            save={value => update({name: taggedName(value, stocking, santa)})}>
             <span className="font-semibold text-[15px]">{name || "Name this gift"}</span>
           </InlineEdit>
+          {shipping && <span className={`ml-1.5 text-[11px] capitalize ${delivery === "delayed" ? "text-cranberry" : "text-silver"}`}>{shipping}</span>}
+        </div>
+        <div className="gift-price">
           <InlineEdit label={`Price for ${name}`} value={item.cost ? String(item.cost) : ""} numeric
             save={value => update({cost: Number(value)})}>
-            {item.cost ? <span className="text-sm tabular-nums">{money(item.cost)} <span className="text-xs text-silver">{stage === "bought" ? "paid" : "est."}</span></span>
-              : <span className="text-xs font-medium text-amber-800 underline underline-offset-2">Add price</span>}
+            {item.cost ? <span className="text-sm tabular-nums">{money(item.cost)} {stage !== "bought" && <span className="text-xs text-silver">est.</span>}</span>
+              : <span className="text-xs text-amber-800 underline underline-offset-2">Add price</span>}
           </InlineEdit>
         </div>
         <GiftStatus item={item} update={update} />
-      </div>
-      <div className="flex items-center gap-3 sm:gap-4 text-xs text-silver">
-        <label className="flex items-center gap-1.5 min-h-9 shrink-0">
-          <input type="checkbox" aria-label={`${name} stocking`} checked={stocking} className="size-4 accent-holly"
-            onChange={e => update({name: taggedName(name, e.target.checked)})} />
-          Stocking
-        </label>
-        <div className="flex-1 min-w-0">
-          <InlineEdit label={`Notes for ${name}`} value={notes}
-            save={value => update(changeTracking(item, {notes: value}))}>
-            {notes || "Add notes…"}
-          </InlineEdit>
+        <div className="gift-flags flex items-center gap-2 text-xs text-silver">
+          <label className="flex gap-1 items-center min-h-10 has-checked:text-holly">
+            <input type="checkbox" aria-label={`${name} stocking`} checked={stocking} className="size-3.5 accent-holly"
+              onChange={e => update({name: taggedName(name, e.target.checked, santa)})} />
+            Stocking
+          </label>
+          <label className="flex gap-1 items-center min-h-10 has-checked:text-cranberry has-checked:font-semibold">
+            <input type="checkbox" aria-label={`${name} Santa`} checked={santa} className="size-3.5 accent-cranberry"
+              onChange={e => update({name: taggedName(name, stocking, e.target.checked)})} />
+            Santa
+          </label>
         </div>
-        <button type="button" className="flex size-10 -mr-2 shrink-0 items-center justify-center hover:text-cranberry"
-          aria-label={`Delete ${name}`} onClick={() => { if (confirm(`Delete ${name}?`)) remove(); }}>
-          <svg className="size-4" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7} fill="none" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6" />
+        <button className="gift-more flex justify-end items-center text-silver hover:text-holly h-9" type="button"
+          aria-expanded={expanded} aria-label={`Details for ${name}`} onClick={() => setExpanded(!expanded)}>
+          {notes && <span className="size-1.5 rounded-full bg-gold" aria-label="Has notes" />}
+          <svg className={`size-4 ${expanded ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
           </svg>
         </button>
       </div>
+      {expanded && (
+        <div className="rounded-lg bg-frost/50 px-3 py-1.5 mb-2">
+          <DeliveryControls item={item} update={update} />
+          <div className="flex items-center gap-3 text-sm text-silver">
+            <div className="flex-1 min-w-0">
+              <InlineEdit label={`Notes for ${name}`} value={notes}
+                save={value => update(changeTracking(item, {notes: value}))}>
+                {notes || "Add notes…"}
+              </InlineEdit>
+            </div>
+            <button type="button" className="text-cranberry text-xs min-h-10" aria-label={`Delete ${name}`}
+              onClick={() => { if (confirm(`Delete ${name}?`)) remove(); }}>Delete</button>
+          </div>
+        </div>
+      )}
     </article>
   );
 }
@@ -192,7 +219,7 @@ function InlineEdit({label, value, numeric, required, save, children}: {
   const [editing, setEditing] = useState(false);
   if (!editing) return (
     <button type="button" aria-label={`Edit ${label} ${value}`} onClick={() => setEditing(true)}
-      className="text-left hover:text-holly [overflow-wrap:anywhere] min-h-7 max-w-full">
+      className="text-left hover:text-holly [overflow-wrap:anywhere] min-h-8 max-w-full">
       {children}
     </button>
   );
@@ -200,7 +227,7 @@ function InlineEdit({label, value, numeric, required, save, children}: {
     <input autoFocus aria-label={label} defaultValue={value}
       type={numeric ? "number" : "text"} inputMode={numeric ? "decimal" : undefined}
       min={numeric ? 0 : undefined} step={numeric ? "0.01" : undefined}
-      className={`rounded-lg border border-silver/50 px-2 py-1 text-base max-w-full min-w-0 ${numeric ? "w-28" : "w-full"}`}
+      className={`rounded-lg border border-silver/50 px-2 py-1 text-base max-w-full min-w-0 ${numeric ? "w-20" : "w-full"}`}
       onFocus={e => e.currentTarget.select()}
       onKeyDown={e => {
         if (e.key === "Enter") e.currentTarget.blur();

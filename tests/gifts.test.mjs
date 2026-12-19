@@ -55,3 +55,18 @@ test("delivery and wrapping preserve spending and notes", () => {
   assert.equal(summarize([gift]).spent,0);
   assert.equal(summarize([gift]).committed,37);
 });
+
+test("Santa survives renames and stocking changes without counting twice", () => {
+  const santa = { name: "[Santa] Bag", status: "bought", cost: 20 };
+  const stocking = taggedName(santa.name, true);
+  assert.equal(stocking, "[Stocking] [Santa] Bag");
+  assert.equal(taggedName(stocking, false), santa.name);
+  assert.equal(taggedName(stocking, true, false), "[Stocking] Bag");
+  const group = groupGifts([{ ...santa, name: stocking }, { ...santa, status: "idea" }]);
+  assert.equal(group.santa, "bought");
+  assert.equal(group.gifts.itemCount, 0);
+  assert.equal(group.stocking.itemCount, 1);
+  assert.equal(groupGifts([{ ...santa, status: "planned" }]).santa, "planned");
+  assert.equal(groupGifts([{ ...santa, status: "idea" }]).santa, "idea");
+  assert.equal(groupGifts([{ ...santa, name: "Bag" }]).santa, undefined);
+});

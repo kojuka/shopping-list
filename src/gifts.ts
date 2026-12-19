@@ -73,24 +73,33 @@ export function giftCount({purchased, itemCount}: Summary) {
   return `${purchased} of ${itemCount} ${itemCount === 1 ? "gift" : "gifts"} purchased`;
 }
 
-const stockingTag = /^\[stocking\]\s*/i;
+// Keep both tags readable by older clients. Only parse leading tags so
+// renaming or toggling one flag never removes the other flag.
+const tags = /^(?:\[(?:stocking|santa)\]\s*)+/i;
+
 export function isStocking(name: string) {
-  return stockingTag.test(name);
+  return /\[stocking\]/i.test(name.match(tags)?.[0] ?? "");
+}
+
+export function isSanta(name: string) {
+  return /\[santa\]/i.test(name.match(tags)?.[0] ?? "");
 }
 
 export function displayName(name: string) {
-  return name.replace(stockingTag, "");
+  return name.replace(tags, "");
 }
 
-export function taggedName(name: string, stocking: boolean) {
-  return (stocking ? "[Stocking] " : "") + displayName(name).trim();
+export function taggedName(name: string, stocking: boolean, santa = isSanta(name)) {
+  return (stocking ? "[Stocking] " : "") + (santa ? "[Santa] " : "") + displayName(name).trim();
 }
 
 export function groupGifts(items: Gift[]) {
   const gifts = items.filter(i => !isStocking(i.name));
   const stocking = items.filter(i => isStocking(i.name));
+  const santa = items.filter(i => isSanta(i.name)).map(i => stageOf(i.status));
   return {
     gifts: { items: gifts, ...summarize(gifts) },
     stocking: { items: stocking, ...summarize(stocking) },
+    santa: (["bought", "planned", "idea"] as const).find(stage => santa.includes(stage)),
   };
 }
