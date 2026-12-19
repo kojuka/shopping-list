@@ -1,3 +1,4 @@
+import { money } from "../gifts";
 import { useState, useRef, useEffect } from "react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
@@ -29,7 +30,7 @@ export function Header({ remaining }: HeaderProps) {
 
   return (
     <header className="bg-white border-b border-frost sticky top-0 z-20">
-      <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 py-2 sm:py-3 flex items-center justify-between">
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="w-9 h-9 sm:w-10 sm:h-10 bg-cranberry rounded-xl flex items-center justify-center flex-shrink-0">
             <svg className="w-5 h-5 sm:w-6 sm:h-6 text-white" viewBox="0 0 32 32" fill="currentColor">
@@ -44,7 +45,7 @@ export function Header({ remaining }: HeaderProps) {
         <div className="flex items-center gap-3 sm:gap-6">
           <div className="text-right">
             <p className="text-[10px] sm:text-xs text-silver uppercase tracking-wide">Left</p>
-            <p className="text-base sm:text-xl font-bold text-holly">${remaining.toLocaleString()}</p>
+            <p className="text-base sm:text-xl font-bold text-holly">{money(remaining)}</p>
           </div>
           
           {/* User Menu */}

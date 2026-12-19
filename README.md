@@ -6,7 +6,7 @@ A collaborative gift shopping list app for tracking holiday purchases, budgets, 
 
 - **Google Sign-In** - Secure authentication with email allowlist
 - **Real-time Sync** - Changes sync instantly across all devices
-- **Gift Workflow** - Track gifts through stages: Idea → Planned → Bought → Shipped → Wrapped
+- **Gift Workflow** - Track gifts through stages: Idea → Planned → Purchased, with delivery and wrapping tracked separately
 - **Budget Tracking** - See committed vs. spent amounts with visual progress bars
 - **Per-Recipient Lists** - Organize gifts by recipient with individual budgets
 - **Mobile-Friendly** - Responsive design that works great on phones
@@ -24,10 +24,14 @@ A collaborative gift shopping list app for tracking holiday purchases, budgets, 
 |--------|---------------|-------------|
 | 💭 Idea | None | Brainstorming, not committed |
 | 📋 Planned | Committed | Decided to buy, counts toward budget |
-| 💰 Bought | Spent | Actually purchased |
+| 💰 Purchased | Spent | Actually purchased |
 | 📦 Shipped | Spent | In transit |
 | 🎁 Wrapped | Spent | Ready to give |
-| ⏳ Delayed | - | Backordered or issues |
+| ⏳ Delayed | Spent | Delivery is delayed |
+
+Progress counts show purchases out of all planned and purchased gifts. The recipient list separates regular gifts from stocking stuffers. Ideas are counted separately. Zero is the default for an unknown price and is flagged for review.
+
+The Stocking checkbox reads and writes the `[Stocking] ` name prefix. Ordered purchases use the first line `[Ordered]` in notes. The other delivery and wrapping states use existing status values. The dashboard derives all budget and count displays from live gift records, including delayed purchases.
 
 ## Development
 
@@ -108,7 +112,7 @@ A collaborative gift shopping list app for tracking holiday purchases, budgets, 
 │   │   ├── Header.tsx
 │   │   ├── RecipientList.tsx
 │   │   ├── SignIn.tsx
-│   │   └── StatusDropdown.tsx
+│   │   └── GiftStatus.tsx
 │   ├── App.tsx
 │   └── main.tsx
 └── package.json
