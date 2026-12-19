@@ -1,6 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { changeTracking, giftCount, groupGifts, summarize, taggedName, tracking, money } from "../src/gifts.ts";
+import { changeTracking, giftCount, groupGifts, recipientBudget, summarize, taggedName, tracking, money } from "../src/gifts.ts";
+
+test("a plan can exceed the budget without inflating recorded spending", () => {
+  const rows = [
+    { status: "bought", cost: 25 },
+    { status: "bought", cost: 0 },
+    { status: "planned", cost: 90 },
+    { status: "idea", cost: 250 },
+  ];
+  const display = () => recipientBudget({budget: 100, ...summarize(rows)});
+  assert.deepEqual(display(), {
+    spending: "$25 / $100", planned: "$90 planned", overspent: false,
+    overWithPlans: true, balance: "$15 over with plans",
+  });
+  rows[2].status = "bought";
+  assert.deepEqual(display(), {
+    spending: "$115 / $100", planned: null, overspent: true,
+    overWithPlans: true, balance: "$15 over",
+  });
+});
 
 test("only planned and purchased gifts use budget and count toward progress", () => {
   const items = [

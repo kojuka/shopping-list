@@ -68,6 +68,23 @@ export function summarize(items: Pick<Gift, "cost" | "status">[]) {
 }
 
 export type Summary = ReturnType<typeof summarize>;
+
+// Planned gifts reserve funds, but only purchases count as spending.
+export function recipientBudget({ budget, spent, committed }: Pick<Summary, "spent" | "committed"> & { budget: number }) {
+  const remaining = Math.round(budget * 100) - Math.round(spent * 100);
+  const afterPlans = remaining - Math.round(committed * 100);
+  const balanceLabel = afterPlans < 0
+    ? (committed > 0 ? "over with plans" : "over")
+    : (committed > 0 ? "left after plans" : "left");
+  return {
+    spending: `${money(spent)} / ${money(budget)}`,
+    planned: committed > 0 ? `${money(committed)} planned` : null,
+    overspent: remaining < 0,
+    overWithPlans: afterPlans < 0,
+    balance: `${money(Math.abs(afterPlans) / 100)} ${balanceLabel}`,
+  };
+}
+
 export function giftCount({purchased, itemCount}: Summary) {
   if (!itemCount) return "0 gifts";
   return `${purchased} of ${itemCount} ${itemCount === 1 ? "gift" : "gifts"} purchased`;

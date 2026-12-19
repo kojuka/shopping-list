@@ -3,7 +3,7 @@ import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import {
-  changeTracking, displayName, giftCount, isSanta, isStocking, money, taggedName, tracking,
+  changeTracking, displayName, giftCount, isSanta, isStocking, money, recipientBudget, taggedName, tracking,
   type Gift, type Stage, type Summary,
 } from "../gifts";
 import { SantaBadge } from "./SantaBadge";
@@ -29,7 +29,7 @@ export function GiftList({ recipient, onBack }: { recipient: Recipient; onBack: 
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
-  const available = recipient.budget - recipient.committed - recipient.spent;
+  const budget = recipientBudget(recipient);
 
   async function save(action: Promise<unknown>) {
     setError(false);
@@ -85,8 +85,8 @@ export function GiftList({ recipient, onBack }: { recipient: Recipient; onBack: 
               <span className="font-semibold">{money(recipient.budget)} budget</span>
               <span className="ml-2 text-silver text-xs underline">Edit</span>
             </InlineEdit>
-            <span className={`text-right font-semibold ${available < -0.005 ? "text-cranberry" : "text-holly"}`}>
-              {money(Math.abs(available))} {available < -0.005 ? "over" : "left"}
+            <span className={`text-right font-semibold ${budget.overspent ? "text-cranberry" : budget.overWithPlans ? "text-amber-800" : "text-holly"}`}>
+              {budget.balance}
             </span>
           </div>
           <div className="flex items-center gap-x-4 gap-y-1 flex-wrap text-xs text-silver mt-1">

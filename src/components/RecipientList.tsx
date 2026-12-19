@@ -4,7 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 
 import { SantaBadge } from "./SantaBadge";
-import { money, type Stage, type Summary } from "../gifts";
+import { recipientBudget, type Stage, type Summary } from "../gifts";
 
 interface Recipient extends Summary {
   _id: Id<"recipients">;
@@ -84,13 +84,13 @@ export function RecipientList({ recipients, selectedId, onSelect }: RecipientLis
       <div>
         {recipients.length > 0 && (
           <div className="grid grid-cols-[1fr_52px_64px] items-end box-border px-2.5 pb-1.5 text-[11px] font-medium text-silver text-center">
-            <span className="text-left">Purchased / total</span>
+            <span className="text-left">Spent / budget</span>
             <span>Gifts</span>
             <span>Stocking</span>
           </div>
         )}
         {recipients.map((recipient) => {
-          const allocated = recipient.committed + recipient.spent;
+          const budget = recipientBudget(recipient);
           const selected = selectedId === recipient._id;
           return (
             <button
@@ -106,8 +106,15 @@ export function RecipientList({ recipients, selectedId, onSelect }: RecipientLis
                   <span className="font-semibold text-[15px] leading-5 break-words">{recipient.name}</span>
                   <SantaBadge stage={recipient.santa} />
                 </span>
-                <span className={`block text-xs tabular-nums ${allocated > recipient.budget ? "text-cranberry font-semibold" : "text-silver"} ${selected ? "lg:text-white/90" : ""}`}>
-                  {money(allocated)} / {money(recipient.budget)}
+                <span className="flex flex-wrap gap-x-2 text-xs tabular-nums">
+                  <span className={`whitespace-nowrap ${budget.overspent ? "text-cranberry font-semibold" : "text-silver"} ${selected ? "lg:text-white/90" : ""}`}>
+                    <span className="sr-only">Spent / budget </span>{budget.spending}
+                  </span>
+                  {budget.planned && (
+                    <span className={`whitespace-nowrap text-amber-800 ${selected ? "lg:text-amber-100" : ""}`}>
+                      {budget.planned}
+                    </span>
+                  )}
                 </span>
               </span>
               {(["gifts", "stocking"] as const).map(key => {
